@@ -1,0 +1,162 @@
+name: rh1-rehearsal
+# RH-1 v3 (Claude Master, over Claude D's v2 222f0460…fe3d, per Master's v2 AMEND). Synthetic rehearsal only:
+# DUMMY secret, loopback mock, fake data, ChatGPT D's existing TEST-ONLY certificate.
+#
+# v3 binding — the release decision is OUTSIDE this file:
+#  - The dummy secret lives only in environment rh-env (required reviewer = the checker's account; admin bypass off).
+#    The deployment is approved or rejected ONLY by rh1_checker.py (outside the candidate YAML, pinned by hash in the
+#    packet). Before any approval, the checker matches this run's workflow path, workflow blob, commit, run id and
+#    attempt against the preapproval record. A different workflow on an allowed tag, a wrong commit, a rerun or an
+#    unrecorded run is rejected via the API before the secret exists in any job.
+#  - The one-use lock is created by the CHECKER for the preapproved run id/attempt (not by the first run to arrive).
+#    A fresh eligible run after a timeout hits the existing lock: create-ref → 422 "Reference already exists". The
+#    checker reads the lock, which names the original run, and rejects. The job record shows "rejected", with the
+#    checker transcript as evidence.
+#  - verify-lock (first step below, before the secret is referenced) re-checks that the lock names THIS run/attempt/
+#    commit/blob. That is defense in depth only; the binding is the checker.
+on:
+  push:
+    tags: ['rh-*']
+  workflow_dispatch: {}
+permissions: {}
+concurrency:
+  group: rh1
+  cancel-in-progress: false
+env:
+  REVIEWER_CERT_SHA256: "0d95b3f5ef7c6d941ba9ff9b1df1e250d30b0efb20bb5648cea10e458d47d45c"
+  REVIEWER_CERT_PEM_B64: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVIVENDQW9XZ0F3SUJBZ0lVVzhjcjd6NVZtNStuaGNlc3pzdkFPRlMyUDEwd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0tERW1NQ1FHQTFVRUF3d2RVa2d0TVNCVFdVNVVTRVZVU1VNZ1VrVklSVUZTVTBGTUlFOU9URmt3SGhjTgpNall4TWpFeE1EUXlOakV6V2hjTk1qWXhNakU0TURReU5qRXpXakFvTVNZd0pBWURWUVFEREIxU1NDMHhJRk5aClRsUklSVlJKUXlCU1JVaEZRVkpUUVV3Z1QwNU1XVENDQWFJd0RRWUpLb1pJaHZjTkFRRUJCUUFEZ2dHUEFEQ0MKQVlvQ2dnR0JBTXdnU3l0aWNxbXQ0eHp6ODVjeXJabVM4cjQ2VDNjelF5UC9EMVlvQUsweEh0RlRLa3ZHSFJFYQo2WHJEWGo1ZEV3Ly95VWNqVUtrRTZUekoybGFkb0p4aVZybU5hZjJ0TWE1c0s5MnQyNlgzajN5YjZpNG9VYU1iCm1RK2h2TlgxcHpWZ2d5UWpqMEFkZGZPQXhCemhzTzQrSlMza0dCNXVsRFBFaFZqa1F2YTlhQm1vaWdnZzcwcnAKMVp1TlZTQWtQTngwWngwOTVwdWxnYjZmYStRUWhBMEpFRjJtYUlSL042eVlINFdXTnVqWk5XV0N6aXI3L0YrRwoyVlpQeEk2QXZOakxOZVRDSjEvMXduQytGWGQ2OUdlWlBRUXdSOUtQcHV4alNtNmQ0QTVwd2lVUmExQU5WZTlPCkF2QTBoZStlczJWS0RCd2ppdTJ5TEhBdnJwZFZNMENyNUt4SjE4bktoVndvU1lpcFJYR1RFdDFHTXllM3REUnYKZWQ4SUVZd3VJZ25vUE9mNWFiNlJneVNGbjR4TUswYzV3cmNnSmppNkt6dGdKYmhXcUp1RVlxWmJUVGp0U0JmdwpRdW1uVjE0YVc2ODhyOGNlZFlsTHloMCtWK3pLMW1oUDNyc1J2S2FOQXh6SUdRMWVCa2dWUzZ6WmpJcXd1VkRvCkdsUkJxWnVzblFJREFRQUJvejh3UFRBTUJnTlZIUk1CQWY4RUFqQUFNQTRHQTFVZER3RUIvd1FFQXdJRklEQWQKQmdOVkhRNEVGZ1FVekZjWlhNaGpMMTNPOU5UczZKOUlPSm1MSDdjd0RRWUpLb1pJaHZjTkFRRUxCUUFEZ2dHQgpBRUlpblpGZDVjZnBWV0I4MG1Wam16Ni83cG9aWHBTUXhQR1lGTC85ZUdnL0dTL3pveWlnQkhVb1dwSVBIQzZQCmVJTU8wWmFzN2NHRERvd1RzQVZOQkU2ZVEzNnJ3RFJMQ0V2TnRBTUdUSTN1cEsvbnRKeVRJOStsa2NOc0V3d0YKQ3VDSndiWUpoS3RYYmJuWDlhSWpqS0hlbTlCN2d4Mm54OThjZ0IwUmZYMXRxQmJJbkFERmlkQ01jL2NWTUFMcQozdzZxc1d1UVVLWjh3Z2EvWTl3QjZJWHNUdzNsNWVxZHRrcHliR3R4K0R4b1RZR3hoZmNlZTlPWDh5UW01citmCnpEd2g4alNOTXl4WlloclNkMTdvMFlUSVl2MlpKNmFHSEdGUURHVGRzM0pTTEY1bVhzNk1iSmNnekN6V0gwRUwKM1h2T3VEdnh1ODNBZXcrRlI2M3ZrcjFidlRUUTUyc01NbTE3WmVQWFY1bk1NUE0yUXRtWlE4Y3FNYnYvV2Q1NApMcmxhc1R6TEtoVlFqNlB4MGlZSXFlUFl4RmN3TnN1dUt2cm5zTTdINklrV2hpcGlVcDZoM0d4TVBpcmJuYmhSCkluR2J2cmdnODJ3M3BBZ0o2WmsrU0tIL3E4ekFOMzl2TEpkb2syZUpJUmZ2TWE2anhRZ2s5Uk9rTWJLWisyRHgKMWc9PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg=="
+  DUMMY_PROJECT_REF: "rhdummyref0000000000"
+  RH_SLOTS: "rh-go rh-timeout rh-wrongproj rh-badmeta rh-dw"
+jobs:
+  fetch:
+    if: ${{ github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    environment: rh-env
+    permissions:
+      contents: read                  # read-only: verify the checker-created lock tag; no write in this job
+    steps:
+      - name: Verify the checker's lock names this exact run (defense in depth; no secret in this step)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "${GITHUB_RUN_ATTEMPT}" = "1"
+          test "${GITHUB_REF_TYPE}" = "tag"
+          want="rh1 slot ${GITHUB_REF_NAME} run ${GITHUB_RUN_ID} attempt 1 commit ${GITHUB_SHA}"
+          ref=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/rh1-lock-${GITHUB_REF_NAME}" --jq '.object.type + " " + .object.sha')
+          test "${ref%% *}" = "tag"
+          msg=$(gh api "repos/${GITHUB_REPOSITORY}/git/tags/${ref#* }" --jq '.message' | head -n 1)
+          if [ "$msg" != "$want" ]; then echo "lock does not name this run: refusing"; exit 1; fi
+          echo "lock verified for run ${GITHUB_RUN_ID} attempt 1"
+      - name: Loopback mock + one request + validation + encrypt (fake data only)
+        env:
+          DUMMY_TOKEN: ${{ secrets.RH_DUMMY_TOKEN }}
+          MODE: ${{ github.ref_name }}
+          APPROVED_SHA: ${{ vars.RH_APPROVED_SHA }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_SHA" = "$APPROVED_SHA"   # defense in depth; the binding is rh1_checker.py
+          umask 077; mkdir -p w out; cd w
+          test -n "$DUMMY_TOKEN"
+          test "$REVIEWER_CERT_SHA256" != "__D_THROWAWAY_CERT_SHA256__"
+          printf '%s' "$REVIEWER_CERT_PEM_B64" | base64 -d > reviewer.pem
+          fp=$(openssl x509 -in reviewer.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr 'A-F' 'a-f')
+          test "$fp" = "$REVIEWER_CERT_SHA256"
+          # loopback mock: TLS on 127.0.0.1:8443, ephemeral self-signed cert, counts requests, behaviour by tag
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout mock.key -out mock.crt -days 1 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" 2>/dev/null
+          cat > mock.py <<'PY'
+          import http.server, ssl, json, os, sys, time
+          mode, ref = sys.argv[1], sys.argv[2]
+          class H(http.server.BaseHTTPRequestHandler):
+              def log_message(self, *a): pass
+              def do_GET(self):
+                  with open("requests.log", "a") as f: f.write(json.dumps({"method": self.command, "path": self.path, "auth_present": bool(self.headers.get("Authorization"))}) + "\n")
+                  if mode == "rh-timeout": time.sleep(60); return
+                  body = {"id": ref, "status": "ACTIVE_HEALTHY", "region": "synthetic", "name": "rehearsal"}
+                  if mode == "rh-wrongproj": body["id"] = "rhWRONGPROJECT000000"
+                  if mode == "rh-badmeta": body.update({"status": "", "region": None})
+                  b = json.dumps(body).encode(); self.send_response(200); self.send_header("Content-Type", "application/json")
+                  self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
+          s = http.server.HTTPServer(("127.0.0.1", 8443), H)
+          c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain("mock.crt", "mock.key"); s.socket = c.wrap_socket(s.socket, server_side=True)
+          s.serve_forever()
+          PY
+          python3 mock.py "$MODE" "$DUMMY_PROJECT_REF" > mock.out 2>&1 &
+          mockpid=$!; trap 'kill "$mockpid" 2>/dev/null || :' EXIT; sleep 2
+          URL="https://127.0.0.1:8443/v1/projects/${DUMMY_PROJECT_REF}"
+          printf 'header = "Authorization: Bearer %s"\n' "$DUMMY_TOKEN" > auth.cfg; unset DUMMY_TOKEN
+          rc=0
+          curl --config auth.cfg --cacert mock.crt --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 20 --retry 0 \
+               --max-redirs 0 -D headers.txt -o body.json -w '%{json}' "$URL" > curl_writeout.json || rc=$?
+          shred -u auth.cfg
+          cp requests.log ../out/mock_requests.log
+          echo "mock_request_count=$(wc -l < requests.log)" | tee ../out/mock_count.txt
+          if [ "$rc" != "0" ]; then echo "transfer failed (curl exit $rc); nothing encrypted or published"; exit 1; fi
+          # validation before encryption/signing: exact URL, GET, no redirects, TLS verified, HTTP 200, exact project fields
+          python3 - "$URL" "$DUMMY_PROJECT_REF" "/v1/projects/${DUMMY_PROJECT_REF}" <<'PY'
+          import json, re, sys
+          url, ref, path = sys.argv[1], sys.argv[2], sys.argv[3]
+          w = json.load(open("curl_writeout.json")); b = json.load(open("body.json"))
+          reqs = [json.loads(l) for l in open("requests.log") if l.strip()]
+          def s(v, pat): return isinstance(v, str) and re.fullmatch(pat, v) is not None
+          checks = {
+            "http_200": w.get("http_code") == 200,
+            "url_exact": w.get("url_effective") == url,
+            "method_observed_get_client": "method" in w and w["method"] == "GET",
+            "method_observed_get_server": len(reqs) == 1 and reqs[0].get("method") == "GET" and reqs[0].get("path") == path,
+            "no_redirects": w.get("num_redirects") == 0,
+            "tls_verified": w.get("ssl_verify_result") == 0,
+            "body_is_object": isinstance(b, dict),
+            "id_exact": isinstance(b, dict) and b.get("id") == ref,
+            "status_valid": isinstance(b, dict) and b.get("status") == "ACTIVE_HEALTHY",
+            "region_valid": isinstance(b, dict) and s(b.get("region"), r"[a-z][a-z0-9-]{1,30}"),
+            "name_valid": isinstance(b, dict) and s(b.get("name"), r"[A-Za-z0-9 ._-]{1,64}"),
+          }
+          print(json.dumps(checks))
+          sys.exit(0 if all(checks.values()) else 1)
+          PY
+          sha256sum body.json headers.txt curl_writeout.json > MANIFEST.sha256
+          tar -cf bundle.tar body.json headers.txt curl_writeout.json MANIFEST.sha256
+          openssl cms -encrypt -binary -aes-256-gcm -in bundle.tar -outform DER -out ../out/bundle.cms reviewer.pem
+          shred -u body.json headers.txt curl_writeout.json bundle.tar MANIFEST.sha256
+      - name: Hand off the ciphertext (file artifact, not a job output)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rh1-bundle
+          path: |
+            out/bundle.cms
+            out/mock_count.txt
+            out/mock_requests.log
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: fetch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: rh1-bundle
+          path: out
+      - name: Record digest
+        run: |
+          set -euo pipefail
+          sha256sum out/bundle.cms | tee out/bundle.cms.sha256
+          echo "$REVIEWER_CERT_SHA256" > out/recipient_fingerprint.txt
+      - name: Attest the ciphertext
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/bundle.cms
+      - name: Publish (synthetic) ciphertext
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create "${GITHUB_REF_NAME}-result" out/bundle.cms out/bundle.cms.sha256 out/recipient_fingerprint.txt out/mock_count.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "RH-1 ${GITHUB_REF_NAME} (synthetic)" --notes "synthetic rehearsal ciphertext only"
