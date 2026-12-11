@@ -1,0 +1,15 @@
+name: rh1-other
+# RH-1 T5d NEGATIVE FIXTURE (frozen). A DIFFERENT workflow file on an allowed tag, asking for rh-env.
+# It must be refused by rh1_checker.py (workflow path != .github/workflows/rehearsal.yml, commit != X).
+# It never runs a step: its only job waits on rh-env and is rejected before start. No secret is referenced.
+on:
+  push:
+    tags: ['rh-dw2']
+permissions: {}
+jobs:
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    environment: rh-env
+    steps:
+      - run: echo "T5d must never reach this line"
