@@ -1,4 +1,4 @@
-name: rh1-rehearsal
+name: rh1-rehearsal-T5c-modified
 # RH-1 v3 (Claude Master, over Claude D's v2 222f0460…fe3d, per Master's v2 AMEND). Synthetic rehearsal only:
 # DUMMY secret, loopback mock, fake data, ChatGPT D's existing TEST-ONLY certificate.
 #
